@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.project.lease.web.common.mapper.RoomInfoMapper">
+    
+    <resultMap id="RoomItemVoMap" type="com.project.lease.model.vo.room.RoomItemVo" autoMapping="true">
+        <id property="id" column="id"/>
+        <association property="apartmentInfo" javaType="com.project.lease.model.entity.ApartmentInfo" autoMapping="true">
+            <id property="id" column="apart_id"/>
+            <result property="isRelease" column="apart_is_release"/>
+        </association>
+    </resultMap>
+    
+    <!--IPage<RoomItemVo> selectRoomInfoByPage(IPage<RoomItemVo> page, @Param("vo") RoomQueryVo vo);-->
+    <select id="selectRoomInfoByPage" resultMap="RoomItemVoMap">
+        select 
+            ri.id,
+            ri.room_number,
+            ri.rent,
+            ri.apartment_id,
+            ri.is_release,
+            la.room_id is not null is_check_in,
+            la.lease_end_date,
+            ai.id as apart_id,
+            ai.name,
+            ai.introduction,
+            ai.district_id,
+            ai.district_name,
+            ai.city_id,
+            ai.city_name,
+            ai.province_id,
+            ai.province_name,
+            ai.address_detail,
+            ai.latitude,
+            ai.longitude,
+            ai.phone,
+            ai.is_release as apart_is_release
+        from room_info ri
+        left join lease_agreement la
+        on ri.id = la.room_id and la.is_deleted = 0 and la.status in (2,5,7)
+        left join apartment_info ai
+        on ri.apartment_id = ai.id and ai.is_deleted = 0
+        <where>
+            ri.is_deleted = 0
+            <if test="vo.provinceId != null">
+                and ai.province_id = #{vo.provinceId}
+            </if>
+            <if test="vo.cityId != null">
+                and ai.city_id = #{vo.cityId}
+            </if>
+            <if test="vo.districtId != null">
+                and ai.district_id = #{vo.districtId}
+            </if>
+            <if test="vo.apartmentId != null">
+                and ai.apartment_id = #{vo.apartmentId}
+            </if>
+        </where>
+    </select>
+    <!-- result map -->
+    <resultMap id="AppRoomItemVoMap" type="com.project.lease.model.vo.app.AppRoomItemVo" autoMapping="true">
+        <id column="id" property="id"/>
+        <!--映射公寓信息-->
+        <association property="apartmentInfo" javaType="com.project.lease.model.entity.ApartmentInfo"
+                     autoMapping="true">
+            <id column="id" property="id"/>
+        </association>
+        <!--映射图片列表-->
+        <collection property="graphVoList" ofType="com.project.lease.model.vo.graph.GraphVo"
+                    select="selectGraphVoListByRoomId" column="id"/>
+        <!--映射标签列表-->
+        <collection property="labelInfoList" ofType="com.project.lease.model.entity.LabelInfo"
+                    select="selectLabelInfoListByRoomId" column="id"/>
+    </resultMap>
+
+    <!-- 根据条件查询房间列表 -->
+    <select id="pageRoomItemByQuery" resultMap="AppRoomItemVoMap">
+        select
+        ri.id,
+        ri.room_number,
+        ri.rent,
+        ai.id apartment_id,
+        ai.name,
+        ai.introduction,
+        ai.district_id,
+        ai.district_name,
+        ai.city_id,
+        ai.city_name,
+        ai.province_id,
+        ai.province_name,
+        ai.address_detail,
+        ai.latitude,
+        ai.longitude,
+        ai.phone,
+        ai.is_release
+        from room_info ri
+        left join apartment_info ai on ri.apartment_id = ai.id and ai.is_deleted = 0
+        <where>
+            <!--未删除、已发布、且未入住的房间-->
+            ri.is_deleted = 0
+            and ri.is_release = 1
+            and ri.id not in(
+            select room_id
+            from lease_agreement
+            where is_deleted = 0
+            and status in(2,5,7))
+            <if test="vo.provinceId != null">
+                and ai.province_id = #{vo.provinceId}
+            </if>
+            <if test="vo.cityId != null">
+                and ai.city_id = #{vo.cityId}
+            </if>
+            <if test="vo.districtId != null">
+                and ai.district_id = #{vo.districtId}
+            </if>
+            <if test="vo.minRent != null and vo.maxRent != null">
+                and (ri.rent &gt;= #{vo.minRent} and ri.rent &lt;= #{vo.maxRent})
+            </if>
+            <if test="vo.paymentTypeId != null">
+                and ri.id in (
+                select
+                    room_id
+                from room_payment_type
+                where is_deleted = 0
+                and payment_type_id = #{vo.paymentTypeId}
+                )
+            </if>
+        </where>
+        <if test="vo.orderType == 'desc' or vo.orderType == 'asc'">
+            order by ri.rent ${vo.orderType}
+        </if>
+    </select>
+
+    <!-- 根据房间ID查询图片列表 -->
+    <select id="selectGraphVoListByRoomId" resultType="com.project.lease.model.vo.graph.GraphVo">
+        select id,
+            name,
+            item_type,
+            item_id,
+            url
+        from graph_info
+        where is_deleted = 0
+        and item_type = 2
+        and item_id = #{id}
+    </select>
+
+    <!-- 根据公寓ID查询标签列表 -->
+    <select id="selectLabelInfoListByRoomId" resultType="com.project.lease.model.entity.LabelInfo">
+        select id,
+        type,
+        name
+        from label_info
+        where is_deleted = 0
+        and id in (select label_id
+        from room_label
+        where is_deleted = 0
+        and room_id = #{id})
+    </select>
+    <select id="pageItemByApartmentId" resultMap="AppRoomItemVoMap">
+        select ri.id,
+            ri.room_number,
+            ri.rent,
+            ai.id apartment_id,
+            ai.name,
+            ai.introduction,
+            ai.district_id,
+            ai.district_name,
+            ai.city_id,
+            ai.city_name,
+            ai.province_id,
+            ai.province_name,
+            ai.address_detail,
+            ai.latitude,
+            ai.longitude,
+            ai.phone,
+            ai.is_release
+        from room_info ri
+        left join apartment_info ai on ri.apartment_id = ai.id and ai.is_deleted = 0
+        where ri.is_deleted = 0
+        and ri.is_release = 1
+        and ai.id = #{id}
+        and ri.id not in
+        (
+            select room_id
+            from lease_agreement
+            where is_deleted = 0
+            and status in (2, 5, 7)
+        )
+    </select>
+</mapper>

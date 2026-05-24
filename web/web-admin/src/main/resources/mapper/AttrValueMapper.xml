@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.project.lease.web.common.mapper.AttrValueMapper">
+
+    <!--List<AttrValueVo> selectListByRoomId(Long roomId);-->
+    <select id="selectListByRoomId" resultType="com.project.lease.model.vo.attr.AttrValueVo">
+        select v.id,v.name,v.attr_key_id,ak.name as attr_key_name
+        from attr_value v
+        inner join attr_key ak on v.attr_key_id = ak.id
+        inner join room_attr_value rav on rav.attr_value_id = v.id
+        where v.is_deleted = 0 and ak.is_deleted = 0 and rav.is_deleted = 0 and rav.room_id = #{roomId}
+    </select>
+</mapper>

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.project.lease.web.common.mapper.ViewAppointmentMapper">
+
+    <!--IPage<AppointmentVo> pageAppointmentByQuery(IPage<AppointmentVo> page, @Param("vo") AppointmentQueryVo vo);-->
+    <resultMap id="AppointmentVoMap" type="com.project.lease.model.vo.appointment.AppointmentVo" autoMapping="true">
+        <id property="id" column="id"/>
+        <association property="apartmentInfo" javaType="com.project.lease.model.entity.ApartmentInfo" autoMapping="true">
+            <id property="id" column="apartment_id"/>
+            <result property="name" column="apartment_name"/>
+        </association>
+    </resultMap>
+
+    <select id="pageAppointmentByQuery" resultMap="AppointmentVoMap">
+        select va.id,
+        va.user_id,
+        va.name,
+        va.phone,
+        va.appointment_time,
+        va.additional_info,
+        va.appointment_status,
+        ai.id   apartment_id,
+        ai.name apartment_name,
+        ai.district_id,
+        ai.district_name,
+        ai.city_id,
+        ai.city_name,
+        ai.province_id,
+        ai.province_name
+        from view_appointment va
+        left join
+        apartment_info ai
+        on va.apartment_id = ai.id and ai.is_deleted=0
+        <where>
+            va.is_deleted = 0
+            <if test="vo.provinceId != null">
+                and ai.province_id = #{vo.provinceId}
+            </if>
+            <if test="vo.cityId != null">
+                and ai.city_id = #{vo.cityId}
+            </if>
+            <if test="vo.districtId != null">
+                and ai.district_id = #{vo.districtId}
+            </if>
+            <if test="vo.apartmentId != null">
+                and va.apartment_id = #{vo.apartmentId}
+            </if>
+            <if test="vo.name != null and vo.name != ''">
+                and va.name like concat('%',#{vo.name},'%')
+            </if>
+            <if test="vo.phone != null and vo.phone != ''">
+                and va.phone like concat('%',#{vo.phone},'%')
+            </if>
+        </where>
+    </select>
+
+    <resultMap id="AppointmentItemVoMap" type="com.project.lease.model.vo.app.AppAppointmentItemVo"
+               autoMapping="true">
+        <id column="id" property="id"/>
+        <collection property="graphVoList" ofType="com.project.lease.model.vo.graph.GraphVo" autoMapping="true"/>
+    </resultMap>
+
+    <!--List<AppAppointmentItemVo> listItemByUserId(Long userId);-->
+    <select id="listItemByUserId" resultMap="AppointmentItemVoMap">
+        select va.id,
+            va.appointment_time,
+            va.appointment_status,
+            ai.name apartment_name,
+            gi.name,
+            gi.url
+        from view_appointment va
+        left join apartment_info ai on va.apartment_id = ai.id and ai.is_deleted = 0
+        left join graph_info gi on gi.item_id = ai.id and gi.item_type = 1 and gi.is_deleted = 0
+        where va.is_deleted = 0
+        and va.user_id = #{userId}
+        order by va.create_time desc
+    </select>
+</mapper>

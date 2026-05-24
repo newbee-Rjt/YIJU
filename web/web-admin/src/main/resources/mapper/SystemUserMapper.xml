@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.project.lease.web.common.mapper.SystemUserMapper">
+
+    <!--IPage<SystemUserItemVo> pageSystemUserByQuery(IPage<SystemUser> page,@Param("vo") SystemUserQueryVo queryVo);-->
+    <select id="pageSystemUserByQuery" resultType="com.project.lease.model.vo.system.user.SystemUserItemVo">
+        select su.id,
+        username,
+        su.name,
+        type,
+        phone,
+        avatar_url,
+        additional_info,
+        post_id,
+        su.status,
+        sp.name post_name
+        from system_user su
+        left join system_post sp on su.post_id = sp.id and sp.is_deleted = 0
+        <where>
+            su.is_deleted = 0
+            <if test="vo.name != null and vo.name != ''">
+                and su.name like concat('%',#{vo.name},'%')
+            </if>
+            <if test="vo.phone !=null and vo.phone != ''">
+                and su.phone like concat('%',#{vo.phone},'%')
+            </if>
+        </where>
+    </select>
+    <select id="getUserByUsername" resultType="com.project.lease.model.entity.SystemUser">
+        select id,username,password,name,type,phone,avatar_url,additional_info,post_id,status
+        from system_user
+        where is_deleted =0 and username=#{username}
+    </select>
+</mapper>

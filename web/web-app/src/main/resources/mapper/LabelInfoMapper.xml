@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.project.lease.web.common.mapper.LabelInfoMapper">
+
+        <!--List<LabelInfo> selectListByApartmentId(Long id);-->
+    <select id="selectListByApartmentId" resultType="labelInfo">
+        select id, type, name
+        from label_info
+        where is_deleted = 0
+        and id in
+        (
+            select label_id
+            from apartment_label
+            where is_deleted = 0
+            and apartment_id = #{id}
+        )
+<!--或者使用左连接
+    select id, type, name from label_info li
+    left join apartment_label al
+    on li.id = al.label_id
+    where li.is_deleted = 0  and al.is_deleted = 0 and al.apartment_id = #{id}
+-->
+    </select>
+    <!--    List<LabelInfo> selectListByRoomId(Long roomId);-->
+    <select id ="selectListByRoomId" resultType="LabelInfo" >
+        select li.id, li.type, li.name
+        from label_info li
+        left join room_label rl
+        on li.id = rl.label_id
+        where li.is_deleted=0 and rl.is_deleted=0 and rl.room_id=#{roomId}
+    </select>
+</mapper>
